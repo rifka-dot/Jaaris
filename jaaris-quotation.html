@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+<title>Jaaris — Quotation Builder</title>
+<style>
+  :root{
+    --bg:#f4f5f7;
+    --card:#ffffff;
+    --ink:#111418;
+    --muted:#667085;
+    --line:#e5e7eb;
+    --accent:#111418;
+    --accent-ink:#ffffff;
+    --danger:#d92d20;
+    --good:#12b76a;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+  body{font-size:15px;line-height:1.45}
+  .wrap{max-width:900px;margin:0 auto;padding:14px;padding-bottom:96px}
+  h1,h2,h3{margin:0}
+  h1{font-size:22px;letter-spacing:.5px}
+  .muted{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0}
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px;font-weight:600}
+  label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px;font-weight:500}
+  input,textarea,select{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px;
+    background:#fff;color:var(--ink);font-family:inherit;outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus,textarea:focus,select:focus{border-color:#111;box-shadow:0 0 0 3px rgba(17,20,24,.08)}
+  textarea{min-height:80px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media (max-width:520px){
+    .row,.row-3{grid-template-columns:1fr}
+  }
+  button{
+    border:0;background:var(--accent);color:var(--accent-ink);
+    padding:12px 16px;border-radius:10px;font-size:15px;font-weight:600;
+    cursor:pointer;font-family:inherit;
+  }
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  button.danger{background:transparent;color:var(--danger);border:1px solid #fecdca;padding:8px 10px;font-size:13px}
+  button:active{transform:translateY(1px)}
+  .item{
+    border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fafbfc;
+  }
+  .item-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .item-head .no{background:#111;color:#fff;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+  .total-line{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}
+  .total-line strong{font-weight:700}
+  .grand{border-top:2px solid var(--ink);margin-top:8px;padding-top:10px;font-size:18px}
+  .actions-bar{
+    position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:saturate(180%) blur(10px);
+    border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;justify-content:center;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  }
+  .actions-bar button{flex:1;max-width:220px}
+  .add-btn{width:100%;margin-top:4px;background:#fff;color:var(--ink);border:1px dashed #cbd0d6}
+  .pill{display:inline-block;background:#eef2f7;color:#334155;padding:3px 8px;border-radius:999px;font-size:11px;margin-right:4px}
+  .brand{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px
+  }
+  .brand .logo{font-weight:800;letter-spacing:.35em;font-size:18px}
+  .brand .tag{font-size:10px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+
+  /* ---------- print / preview ---------- */
+  .preview{display:none}
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .preview{display:block}
+    .wrap{max-width:unset;padding:0}
+    @page{size:A4;margin:14mm}
+  }
+  .preview{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#000;
+  }
+  .pv-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px}
+  .pv-title{font-size:24px;font-weight:800;letter-spacing:.02em}
+  .pv-logo{font-weight:800;letter-spacing:.35em;font-size:20px;text-align:right}
+  .pv-logo small{display:block;font-weight:500;letter-spacing:.12em;font-size:9px;color:#444;margin-top:4px}
+  .pv-section{margin:10px 0}
+  .pv-section h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:#eee;padding:4px 8px;margin:0 0 6px;font-weight:700}
+  .pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  table.pv{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+  table.pv th{text-align:left;border-bottom:1.5px solid #000;padding:8px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  table.pv td{border-bottom:1px solid #ddd;padding:8px 6px;vertical-align:top}
+  table.pv td.num{text-align:right;white-space:nowrap}
+  .pv-feat{color:#555;font-size:12px;margin-top:4px;white-space:pre-wrap}
+  .pv-totals{margin-top:10px;display:flex;justify-content:flex-end}
+  .pv-totals table{border-collapse:collapse;min-width:260px}
+  .pv-totals td{padding:6px 10px}
+  .pv-totals tr.grand td{background:#333;color:#fff;font-weight:700;font-size:15px}
+  .pv-foot{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;font-size:12px}
+  .pv-foot pre{font-family:inherit;white-space:pre-wrap;margin:0}
+</style>
+</head>
+<body>
+
+<!-- ============== EDITOR ============== -->
+<div class="wrap no-print" id="editor">
+  <div class="brand">
+    <div>
+      <div class="logo">J A A R I S</div>
+      <div class="tag">Quotation Builder</div>
+    </div>
+    <div class="muted" id="autosave-note">Auto-saved</div>
+  </div>
+
+  <div class="card">
+    <h2>Invoice Info</h2>
+    <div class="row">
+      <div>
+        <label>PI Number</label>
+        <input id="piNo" placeholder="JA/QT/2026-04-03" />
+      </div>
+      <div>
+        <label>PI Date</label>
+        <input id="piDate" type="date" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Currency</label>
+        <select id="currency">
+          <option value="LKR">LKR</option>
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+        </select>
+      </div>
+      <div>
+        <label>Validity</label>
+        <input id="validity" placeholder="30 DAYS" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Customer</h2>
+    <label>Customer Name</label>
+    <input id="custName" placeholder="TECHNOTHERM PVT LTD" />
+    <label>Address</label>
+    <textarea id="custAddr" placeholder="34, Wimalasiri De Mel Mawatha, Maligwa Road, Rathmalana"></textarea>
+    <div class="row">
+      <div>
+        <label>Attention</label>
+        <input id="custAttn" placeholder="Contact person" />
+      </div>
+      <div>
+        <label>Phone / Email</label>
+        <input id="custPhone" placeholder="Optional" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Items</h2>
+    <div id="items"></div>
+    <button class="add-btn" onclick="addItem()">+ Add Item</button>
+  </div>
+
+  <div class="card">
+    <h2>Charges</h2>
+    <div class="row">
+      <div>
+        <label>Freight / Shipping</label>
+        <input id="freight" type="number" step="0.01" placeholder="0.00" />
+      </div>
+      <div>
+        <label>Discount</label>
+        <input id="discount" type="number" step="0.01" placeholder="0.00" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Tax %</label>
+        <input id="taxPct" type="number" step="0.01" placeholder="0" />
+      </div>
+      <div>
+        <label>Tax Label</label>
+        <input id="taxLabel" placeholder="VAT" value="VAT" />
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="total-line"><span>Subtotal</span><strong id="sumSub">0.00</strong></div>
+      <div class="total-line"><span>Freight</span><strong id="sumFr">0.00</strong></div>
+      <div class="total-line"><span>Discount</span><strong id="sumDc">0.00</strong></div>
+      <div class="total-line"><span id="taxRowLbl">Tax</span><strong id="sumTx">0.00</strong></div>
+      <div class="total-line grand"><span>Grand Total</span><strong id="sumGrand">0.00</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Terms & Conditions</h2>
+    <textarea id="terms" rows="5">PAYMENT WILL BE 50% ADVANCE AND THE REST WILL BE AFTER GOODS ARE COLLECTED.
+DELIVERY METHOD : PICKUP FROM WAREHOUSE | COURIER | PICKME FLASH
+VALIDITY OF QUOTATION : 30 DAYS</textarea>
+  </div>
+
+  <div class="card">
+    <h2>Bank Details</h2>
+    <div class="row">
+      <div>
+        <label>Company</label>
+        <input id="bankCo" value="JAARIS AUTOMATION PVT LTD" />
+      </div>
+      <div>
+        <label>Bank</label>
+        <input id="bankName" value="COMMERCIAL BANK" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Account No.</label>
+        <input id="bankAcc" value="1000736470" />
+      </div>
+      <div>
+        <label>Branch</label>
+        <input id="bankBranch" value="HEAD OFFICE" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Contact</h2>
+    <label>Address</label>
+    <input id="cA" value="NO 786/5, SAMURDHI MAWATHA, HEIYANTHUDUWA, SRI LANKA." />
+    <div class="row">
+      <div>
+        <label>Website</label>
+        <input id="cW" value="WWW.JAARIS.COM" />
+      </div>
+      <div>
+        <label>Email</label>
+        <input id="cE" value="sales@jaaris.com" />
+      </div>
+    </div>
+    <label>Phone</label>
+    <input id="cP" value="+94 76 701 5546 / +94 75 772 0751" />
+  </div>
+
+  <div class="card" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between">
+    <button class="ghost" onclick="resetAll()">Clear All</button>
+    <button class="ghost" onclick="downloadJSON()">Export JSON</button>
+    <label class="ghost" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:12px 16px;border-radius:10px;cursor:pointer;font-weight:600">
+      Import JSON
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importJSON(event)" />
+    </label>
+  </div>
+</div>
+
+<div class="actions-bar no-print">
+  <button class="ghost" onclick="togglePreview()">Preview</button>
+  <button onclick="printDoc()">Save / Print PDF</button>
+</div>
+
+<!-- ============== PREVIEW / PRINT ============== -->
+<div class="preview" id="preview">
+  <div class="pv-head">
+    <div>
+      <div class="pv-title">PROFORMA INVOICE</div>
+      <div style="height:2px;background:#000;width:100px;margin-top:4px"></div>
+    </div>
+    <div class="pv-logo">
+      J A A R I S
+      <small>EMPOWERING YOUR MACHINES WITH<br/>ADVANCED MOTOR CONTROL SOLUTIONS</small>
+    </div>
+  </div>
+
+  <div class="pv-grid">
+    <div>
+      <div class="pv-section">
+        <h4>Attention</h4>
+        <div><strong id="pvCustName"></strong></div>
+        <div id="pvCustAddr" style="font-size:12px;color:#333"></div>
+        <div id="pvCustAttn" style="font-size:12px;color:#333;margin-top:4px"></div>
+        <div id="pvCustPhone" style="font-size:12px;color:#333"></div>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:12px;margin-top:18px"><strong>PI NO :</strong> <span id="pvPiNo"></span></div>
+      <div style="font-size:12px"><strong>PI DATE :</strong> <span id="pvPiDate"></span></div>
+      <div style="font-size:12px"><strong>VALIDITY :</strong> <span id="pvValidity"></span></div>
+    </div>
+  </div>
+
+  <table class="pv">
+    <thead>
+      <tr>
+        <th style="width:54%">Item Description</th>
+        <th class="num" style="width:16%">Unit Price</th>
+        <th class="num" style="width:10%">Qty</th>
+        <th class="num" style="width:20%">Total</th>
+      </tr>
+    </thead>
+    <tbody id="pvItems"></tbody>
+  </table>
+
+  <div class="pv-totals">
+    <table>
+      <tr><td>Subtotal</td><td class="num" id="pvSub"></td></tr>
+      <tr id="pvFrRow"><td>Freight</td><td class="num" id="pvFr"></td></tr>
+      <tr id="pvDcRow"><td>Discount</td><td class="num" id="pvDc"></td></tr>
+      <tr id="pvTxRow"><td id="pvTxLbl">Tax</td><td class="num" id="pvTx"></td></tr>
+      <tr class="grand"><td>Grand Total</td><td class="num" id="pvGrand"></td></tr>
+    </table>
+  </div>
+
+  <div class="pv-foot">
+    <div>
+      <div class="pv-section"><h4>Terms and Conditions</h4><pre id="pvTerms"></pre></div>
+      <div class="pv-section">
+        <h4>Bank Account Details</h4>
+        <div style="font-size:12px">
+          <div>COMPANY &nbsp;&nbsp;: <span id="pvBankCo"></span></div>
+          <div>BANK &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <span id="pvBankName"></span></div>
+          <div>ACCOUNT NO : <span id="pvBankAcc"></span></div>
+          <div>BRANCH &nbsp;&nbsp;&nbsp;: <span id="pvBankBranch"></span></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="pv-section">
+        <h4>Contact Us</h4>
+        <div style="font-size:12px">
+          <div>A : <span id="pvCA"></span></div>
+          <div>W : <span id="pvCW"></span></div>
+          <div>E : <span id="pvCE"></span></div>
+          <div>P : <span id="pvCP"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (id)=>document.getElementById(id);
+  const state = {
+    piNo:'', piDate:'', currency:'LKR', validity:'30 DAYS',
+    custName:'', custAddr:'', custAttn:'', custPhone:'',
+    items:[],
+    freight:0, discount:0, taxPct:0, taxLabel:'VAT',
+    terms:'', bankCo:'JAARIS AUTOMATION PVT LTD', bankName:'COMMERCIAL BANK',
+    bankAcc:'1000736470', bankBranch:'HEAD OFFICE',
+    cA:'NO 786/5, SAMURDHI MAWATHA, HEIYANTHUDUWA, SRI LANKA.',
+    cW:'WWW.JAARIS.COM', cE:'sales@jaaris.com', cP:'+94 76 701 5546 / +94 75 772 0751'
+  };
+
+  const LS_KEY = 'jaaris-quote-v1';
+
+  function newItem(){
+    return { desc:'', features:'', price:0, qty:1 };
+  }
+
+  function addItem(data){
+    state.items.push(Object.assign(newItem(), data||{}));
+    renderItems(); save();
+  }
+
+  function removeItem(i){
+    state.items.splice(i,1);
+    renderItems(); save();
+  }
+
+  function renderItems(){
+    const box = $('items');
+    box.innerHTML = '';
+    state.items.forEach((it, i)=>{
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.innerHTML = `
+        <div class="item-head">
+          <span class="no">${i+1}</span>
+          <button class="danger" onclick="removeItem(${i})">Remove</button>
+        </div>
+        <label>Description</label>
+        <input data-k="desc" data-i="${i}" value="${esc(it.desc)}" placeholder='e.g. 8" bead roller' />
+        <label>Features / Specifications <span class="muted">(one per line — optional)</span></label>
+        <textarea data-k="features" data-i="${i}" placeholder="Motor: 2HP 3-phase&#10;Roller width: 8 inch&#10;Adjustable depth">${esc(it.features)}</textarea>
+        <div class="row">
+          <div>
+            <label>Unit Price</label>
+            <input data-k="price" data-i="${i}" type="number" step="0.01" value="${it.price||''}" placeholder="0.00" />
+          </div>
+          <div>
+            <label>Quantity</label>
+            <input data-k="qty" data-i="${i}" type="number" step="0.01" value="${it.qty||''}" placeholder="1" />
+          </div>
+        </div>
+        <div class="total-line" style="margin-top:6px"><span class="muted">Line total</span><strong>${fmt(it.price*it.qty)}</strong></div>
+      `;
+      box.appendChild(el);
+    });
+    box.querySelectorAll('[data-k]').forEach(inp=>{
+      inp.addEventListener('input', e=>{
+        const i = +e.target.dataset.i, k = e.target.dataset.k;
+        let v = e.target.value;
+        if(k==='price' || k==='qty') v = parseFloat(v)||0;
+        state.items[i][k] = v;
+        updateTotals(); save();
+      });
+    });
+    updateTotals();
+  }
+
+  function esc(s){ return String(s||'').replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function fmt(n){
+    n = Number(n)||0;
+    return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
+
+  function totals(){
+    const sub = state.items.reduce((a,it)=>a + (Number(it.price)||0)*(Number(it.qty)||0), 0);
+    const fr = Number(state.freight)||0;
+    const dc = Number(state.discount)||0;
+    const taxable = sub + fr - dc;
+    const tx = taxable * (Number(state.taxPct)||0)/100;
+    const grand = taxable + tx;
+    return { sub, fr, dc, tx, grand };
+  }
+
+  function updateTotals(){
+    const t = totals();
+    $('sumSub').textContent = fmt(t.sub);
+    $('sumFr').textContent = fmt(t.fr);
+    $('sumDc').textContent = fmt(t.dc);
+    $('sumTx').textContent = fmt(t.tx);
+    $('sumGrand').textContent = state.currency + ' ' + fmt(t.grand);
+    $('taxRowLbl').textContent = (state.taxLabel||'Tax') + ' (' + (state.taxPct||0) + '%)';
+  }
+
+  // bind top-level inputs
+  const keys = ['piNo','piDate','currency','validity','custName','custAddr','custAttn','custPhone',
+    'freight','discount','taxPct','taxLabel','terms',
+    'bankCo','bankName','bankAcc','bankBranch','cA','cW','cE','cP'];
+
+  function bind(){
+    keys.forEach(k=>{
+      const el = $(k); if(!el) return;
+      el.addEventListener('input', ()=>{
+        let v = el.value;
+        if(['freight','discount','taxPct'].includes(k)) v = parseFloat(v)||0;
+        state[k]=v; updateTotals(); save();
+      });
+    });
+  }
+
+  function save(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+    $('autosave-note').textContent = 'Auto-saved ' + new Date().toLocaleTimeString();
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(raw){ Object.assign(state, JSON.parse(raw)); }
+    }catch(e){}
+    // Set defaults if empty
+    if(!state.piDate) state.piDate = new Date().toISOString().slice(0,10);
+    if(!state.piNo) state.piNo = 'JA/QT/' + state.piDate.replaceAll('-','').slice(0,6) + '-' + Math.floor(Math.random()*90+10);
+    if(!state.items.length) state.items.push(newItem());
+
+    // populate
+    keys.forEach(k=>{ const el=$(k); if(el) el.value = state[k] ?? ''; });
+    renderItems();
+  }
+
+  function resetAll(){
+    if(!confirm('Clear all fields? This cannot be undone.')) return;
+    localStorage.removeItem(LS_KEY);
+    location.reload();
+  }
+
+  function downloadJSON(){
+    const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href=url; a.download = (state.piNo||'quotation').replace(/[\/\\]/g,'-') + '.json';
+    a.click(); URL.revokeObjectURL(url);
+  }
+
+  function importJSON(e){
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = ()=>{
+      try{
+        const data = JSON.parse(r.result);
+        Object.assign(state, data);
+        localStorage.setItem(LS_KEY, JSON.stringify(state));
+        location.reload();
+      }catch(err){ alert('Invalid JSON file'); }
+    };
+    r.readAsText(f);
+  }
+
+  function formatDate(d){
+    if(!d) return '';
+    const parts = d.split('-');
+    if(parts.length===3) return parts[2]+'/'+parts[1]+'/'+parts[0];
+    return d;
+  }
+
+  function renderPreview(){
+    $('pvCustName').textContent = state.custName || '';
+    $('pvCustAddr').textContent = state.custAddr || '';
+    $('pvCustAttn').textContent = state.custAttn ? 'Attn: ' + state.custAttn : '';
+    $('pvCustPhone').textContent = state.custPhone || '';
+    $('pvPiNo').textContent = state.piNo || '';
+    $('pvPiDate').textContent = formatDate(state.piDate);
+    $('pvValidity').textContent = state.validity || '';
+
+    const body = $('pvItems'); body.innerHTML='';
+    state.items.forEach(it=>{
+      const p = Number(it.price)||0, q = Number(it.qty)||0;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <div><strong>${esc(it.desc||'')}</strong></div>
+          ${it.features ? `<div class="pv-feat">${esc(it.features)}</div>` : ''}
+        </td>
+        <td class="num">${fmt(p)}</td>
+        <td class="num">${fmt(q)}</td>
+        <td class="num">${fmt(p*q)}</td>`;
+      body.appendChild(tr);
+    });
+
+    const t = totals();
+    const cur = state.currency || '';
+    $('pvSub').textContent = cur + ' ' + fmt(t.sub);
+    $('pvFr').textContent  = cur + ' ' + fmt(t.fr);
+    $('pvDc').textContent  = cur + ' ' + fmt(t.dc);
+    $('pvTx').textContent  = cur + ' ' + fmt(t.tx);
+    $('pvTxLbl').textContent = (state.taxLabel||'Tax') + ' (' + (state.taxPct||0) + '%)';
+    $('pvGrand').textContent = cur + ' ' + fmt(t.grand);
+    $('pvFrRow').style.display = t.fr ? '' : 'none';
+    $('pvDcRow').style.display = t.dc ? '' : 'none';
+    $('pvTxRow').style.display = t.tx ? '' : 'none';
+
+    $('pvTerms').textContent = state.terms || '';
+    $('pvBankCo').textContent = state.bankCo || '';
+    $('pvBankName').textContent = state.bankName || '';
+    $('pvBankAcc').textContent = state.bankAcc || '';
+    $('pvBankBranch').textContent = state.bankBranch || '';
+    $('pvCA').textContent = state.cA || '';
+    $('pvCW').textContent = state.cW || '';
+    $('pvCE').textContent = state.cE || '';
+    $('pvCP').textContent = state.cP || '';
+  }
+
+  function togglePreview(){
+    renderPreview();
+    const ed = $('editor'), pv = $('preview');
+    const showing = pv.style.display === 'block';
+    if(showing){
+      pv.style.display = 'none'; ed.style.display='';
+    } else {
+      pv.style.display = 'block'; ed.style.display='none';
+      window.scrollTo(0,0);
+    }
+  }
+
+  function printDoc(){
+    renderPreview();
+    window.print();
+  }
+
+  bind();
+  load();
+</script>
+</body>
+</html>
